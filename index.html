@@ -211,12 +211,13 @@ renderAll();
 #login input{font:16px Nunito,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 #login input:focus-visible,#login button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 #login button{font:800 16px Nunito,sans-serif;background:var(--green);color:#fff;border:0;border-radius:10px;min-height:46px;cursor:pointer}
+#login[hidden]{display:none}
 #lerr{color:var(--red);font-weight:600;font-size:14px;min-height:20px;margin:0}
 body.locked .wrap{display:none}
 #logout{font:600 14px Nunito,sans-serif;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;margin-left:10px}
 </style>
 <div id="login" hidden>
-  <form id="lform" autocomplete="on">
+  <form id="lform" autocomplete="on" onsubmit="return false">
     <h2>7. Sınıf Kaynak Takibi</h2>
     <label>Kullanıcı adı<input id="luser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Parola<input id="lpass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
