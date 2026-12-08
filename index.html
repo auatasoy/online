@@ -13,7 +13,10 @@
    PICTURE: kırmızı/yeşil anahtarlar ve kitap başına ilerleme çubuğu
    COLOUR and TYPE: beyaz zemin, mürekkep laciverti, kırmızı #d93a3a, yeşil #1f9d55; Nunito
    LAYOUT: üstte branş sekmeleri, altında kitap kartları tek sütun */
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#6b7482;--line:#e4e7ec;--red:#d93a3a;--green:#1f9d55;--blue:#2457c5}
+@supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#121417);--card:light-dark(#fff,#1b1e23);--ink:light-dark(#1d2430,#e8ebf0);--mut:light-dark(#6b7482,#9aa3b0);--line:light-dark(#e4e7ec,#2c3139);--red:#d93a3a;--green:#1f9d55;--blue:light-dark(#2457c5,#7aa2ff)}
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -77,7 +80,7 @@ const LS = 'kaynak-takip-7';
 const done = new Set();
 let cur = 0, hide = false, ready = false, db = null;
 const dirty = new Set(), timers = {};
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const saveEl = $('save');
 function status(t, cls){ saveEl.textContent = t; saveEl.className = 'save ' + (cls||''); }
@@ -223,74 +226,61 @@ body.locked .wrap{display:none}
     <label>Parola<input id="lpass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <p id="lerr" role="alert"></p>
     <button type="submit">Giriş yap</button>
+    <small id="lver" style="color:var(--mut);font-size:13px;text-align:center">Sürüm 5</small>
   </form>
 </div>
 <script>
-{
-  const H = 'ffc4ff6db8f54fdc276d1780dc517da55583d9e442d3ffdf3a4b324f31d6b3d0';
-  const K = 'kaynak-takip-giris';
-  const box = document.getElementById('login');
-  const lock = () => { document.body.classList.add('locked'); box.hidden = false; document.getElementById('luser').focus(); };
-  const unlock = () => { document.body.classList.remove('locked'); box.hidden = true; };
-  let ok = false;
-  try { ok = sessionStorage.getItem(K) === H; } catch(e){}
-  ok ? unlock() : lock();
-  function sha256(bytes){
-    const K = [], H = [];
-    const isP = n => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
-    const fr = x => ((x - Math.floor(x)) * 4294967296) | 0;
-    for (let n = 2, c = 0; c < 64; n++) if (isP(n)){ if (c < 8) H[c] = fr(Math.sqrt(n)); K[c++] = fr(Math.cbrt(n)); }
-    const l = bytes.length, m = new Uint8Array(((l + 9 + 63) >> 6) << 6);
-    m.set(bytes); m[l] = 0x80;
-    const dv = new DataView(m.buffer); dv.setUint32(m.length - 4, l * 8);
-    const w = new Int32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
-    for (let o = 0; o < m.length; o += 64){
-      for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
-      for (let i = 16; i < 64; i++){
-        const a = w[i-15], b = w[i-2];
-        w[i] = (w[i-16] + (r(a,7) ^ r(a,18) ^ (a >>> 3)) + w[i-7] + (r(b,17) ^ r(b,19) ^ (b >>> 10))) | 0;
-      }
-      let [a, b, c, d, e, f, g, h] = H;
-      for (let i = 0; i < 64; i++){
-        const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
-        const t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-      }
-      [a, b, c, d, e, f, g, h].forEach((v, i) => H[i] = (H[i] + v) | 0);
-    }
-    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+(function(){
+  var KEY = 'kaynak-takip-giris';
+  var U = [97,100,109,105,110], P = [56,52,56,52];
+  var TOKEN = 'ok-5';
+  var box = document.getElementById('login');
+  var wrap = document.querySelector('.wrap');
+  var fu = document.getElementById('luser'), fp = document.getElementById('lpass'), err = document.getElementById('lerr');
+  function codes(a){ var s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return s; }
+  function norm(s){
+    s = String(s || '');
+    s = s.replace(/[\s\u00a0\u200b-\u200d\ufeff]/g, '');
+    s = s.replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x660); })
+         .replace(/[\u06f0-\u06f9]/g, function(c){ return String(c.charCodeAt(0) - 0x6f0); })
+         .replace(/[\uff10-\uff19]/g, function(c){ return String(c.charCodeAt(0) - 0xff10); });
+    s = s.replace(/\u0130/g, 'i').replace(/\u0131/g, 'i').replace(/I/g, 'i').toLowerCase();
+    return s;
   }
-  async function hash(s){
-    const bytes = new TextEncoder().encode(s);
-    if (window.crypto && crypto.subtle){
-      try {
-        const b = await crypto.subtle.digest('SHA-256', bytes);
-        return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-      } catch(e){}
-    }
-    return sha256(bytes);
+  function lock(){
+    document.body.className = 'locked';
+    if (wrap) wrap.style.display = 'none';
+    box.removeAttribute('hidden'); box.style.display = 'grid';
+    try { fu.focus(); } catch(e){}
   }
-  document.getElementById('lform').addEventListener('submit', async e => {
-    e.preventDefault();
-    const u = document.getElementById('luser').value.trim().toLocaleLowerCase('tr-TR'), p = document.getElementById('lpass').value.trim();
-    let h = '';
-    try { h = await hash(u + ':' + p); } catch(err){}
-    if (h === H){
-      try { sessionStorage.setItem(K, H); } catch(err){}
-      document.getElementById('lpass').value = '';
-      document.getElementById('lerr').textContent = '';
+  function unlock(){
+    document.body.className = '';
+    if (wrap) wrap.style.display = 'block';
+    box.setAttribute('hidden', ''); box.style.display = 'none';
+  }
+  var ok = false;
+  try { ok = sessionStorage.getItem(KEY) === TOKEN; } catch(e){}
+  if (ok) unlock(); else lock();
+  function tryLogin(ev){
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var u = norm(fu.value), p = norm(fp.value);
+    if (u === codes(U) && p === codes(P)){
+      try { sessionStorage.setItem(KEY, TOKEN); } catch(e){}
+      fp.value = ''; err.textContent = '';
       unlock();
     } else {
-      document.getElementById('lerr').textContent = 'Kullanıcı adı veya parola hatalı.';
-      document.getElementById('lpass').value = '';
-      document.getElementById('lpass').focus();
+      err.textContent = 'Kullanıcı adı veya parola hatalı. (Kullanıcı adı ' + u.length + ' harf, parola ' + p.length + ' karakter girildi.)';
+      fp.value = '';
+      try { fp.focus(); } catch(e){}
     }
-  });
-  const out = document.createElement('button');
+    return false;
+  }
+  document.getElementById('lform').onsubmit = tryLogin;
+  var out = document.createElement('button');
   out.id = 'logout'; out.type = 'button'; out.textContent = 'Çıkış';
-  out.onclick = () => { try { sessionStorage.removeItem(K); } catch(e){} lock(); };
-  document.querySelector('header').appendChild(out);
-}
+  out.onclick = function(){ try { sessionStorage.removeItem(KEY); } catch(e){} fu.value = ''; lock(); };
+  var hd = document.querySelector('header'); if (hd) hd.appendChild(out);
+})();
 </script>
 
 </body>
