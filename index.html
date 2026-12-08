@@ -218,8 +218,8 @@ body.locked .wrap{display:none}
 <div id="login" hidden>
   <form id="lform" autocomplete="on">
     <h2>7. Sınıf Kaynak Takibi</h2>
-    <label>Kullanıcı adı<input id="luser" name="username" autocomplete="username" required></label>
-    <label>Parola<input id="lpass" name="password" type="password" autocomplete="current-password" inputmode="numeric" required></label>
+    <label>Kullanıcı adı<input id="luser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>Parola<input id="lpass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <p id="lerr" role="alert"></p>
     <button type="submit">Giriş yap</button>
   </form>
@@ -271,7 +271,7 @@ body.locked .wrap{display:none}
   }
   document.getElementById('lform').addEventListener('submit', async e => {
     e.preventDefault();
-    const u = document.getElementById('luser').value.trim(), p = document.getElementById('lpass').value;
+    const u = document.getElementById('luser').value.trim().toLocaleLowerCase('tr-TR'), p = document.getElementById('lpass').value.trim();
     let h = '';
     try { h = await hash(u + ':' + p); } catch(err){}
     if (h === H){
